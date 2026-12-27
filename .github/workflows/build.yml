@@ -1,0 +1,30 @@
+name: Astolfotok
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'Docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: astolfotok-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Swift core
+        run: |
+          set -o pipefail
+          swift test --package-path core -c release 2>&1 | tee tests.log
+          grep -E 'TOTAL: [0-9]+, PASS: [0-9]+, FAIL: 0' tests.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoreTests
+          path: tests.log
+          retention-days: 7
