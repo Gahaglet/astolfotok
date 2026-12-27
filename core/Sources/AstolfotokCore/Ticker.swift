@@ -3,8 +3,11 @@ import Foundation
 struct Runner: Equatable {
     var x:Double
     var y=0.0
-    var pace:Double, direction:Double, phase:Double
-    var act=Act.run, timer=0.0
+    var pace:Double
+    var direction:Double
+    var phase:Double
+    var act=Act.run
+    var timer=0.0
     var next:Double
     var frame:Int { Int(phase*Double(act == .run ? 12 : 7)) % act.frames }
 }

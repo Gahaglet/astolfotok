@@ -1,0 +1,88 @@
+name: Astolfotok
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: true
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    SUPPORTS_MACCATALYST: NO
+targets:
+  AstolfotokKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: core/Sources/AstolfotokCore
+      - path: src
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.astolfotok.kit
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+  Astolfotok:
+    type: application
+    platform: iOS
+    sources:
+      - path: PreviewApp
+        excludes:
+          - Info.plist
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - target: AstolfotokKit
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.astolfotok.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: PreviewApp/Info.plist
+      properties:
+        CFBundleDisplayName: Astolfotok
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations: [ru,en]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSFaceIDUsageDescription: Подтверждение доступа к локальным карточкам профилей
+        NSPhotoLibraryAddUsageDescription: Сохранение выбранных изображений и видео в Фото
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Media
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.movie, public.image, public.audio]
+          - CFBundleTypeName: Astolfotok
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [ru.astolfotok.archive]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: ru.astolfotok.archive
+            UTTypeDescription: Astolfotok local profile archive
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [astf]
+schemes:
+  Astolfotok:
+    build:
+      targets:
+        Astolfotok: all
+    run:
+      config: Debug
+    archive:
+      config: Release
