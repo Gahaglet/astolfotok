@@ -37,6 +37,17 @@ final class StudioTests:XCTestCase {
     }
     func preferences()throws {
         var p=Preferences()
+        for gray in Look.grays {
+            p.look.setAll(gray)
+            let saved=Preferences.load(try p.encode())
+            expect(saved.look.likeHex==gray && saved.look.buttonHex==gray && saved.look.tabHex==gray,"chosen gray persists unchanged")
+            let ink=Ink(hex:gray)
+            expect(ink.r==ink.g && ink.g==ink.b && ink.ratio(ink.readable)>=4.5)
+        }
+        p.look.setAll("aabbcc");p.look.likeHex="#808080"
+        expect(p.look.likeHex=="#808080" && p.look.tabHex=="#AABBCC")
+        p.look.setAll("oops");expect(p.look==Look())
+        expect(Look.custom("f3f")=="")
         expect(p.ticks.count==3);expect(!p[.clean]);expect(p[.react])
         expect(Preferences.load(Data("??".utf8))==p)
         expect(Preferences.parse(Data("{}".utf8))==nil)
@@ -78,6 +89,14 @@ final class StudioTests:XCTestCase {
         for i in 0...7 {try SafeFiles.save(Data([UInt8(i)]),to:file,backup:true)}
         for i in 1...5 {expect(try Data(contentsOf:file.appendingPathExtension("bak\(i)"))==Data([UInt8(7-i)]))}
         expect(!FileManager.default.fileExists(atPath:file.appendingPathExtension("bak6").path))
+        expect(StoredZip.crc(Data("123456789".utf8))==0xcbf43926)
+        let archive=folder.appendingPathComponent("media.zip")
+        try StoredZip.make([file,file.appendingPathExtension("bak1")],target:archive)
+        let zipData=try Data(contentsOf:archive)
+        expect(zipData.starts(with:[80,75,3,4]))
+        let process=Process();process.executableURL=URL(fileURLWithPath:"/usr/bin/unzip")
+        process.arguments=["-tq",archive.path];try process.run();process.waitUntilExit()
+        expect(process.terminationStatus==0)
     }
     func animation(){
         var e=TickerEngine(),t=TickerOptions()

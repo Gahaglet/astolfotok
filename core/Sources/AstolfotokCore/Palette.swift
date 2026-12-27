@@ -14,6 +14,7 @@ struct Ink: Equatable, Hashable {
     static func lin(_ v: Double)->Double { v<=0.04045 ? v/12.92 : pow((v+0.055)/1.055,2.4) }
     var luminance: Double { 0.2126*Self.lin(r)+0.7152*Self.lin(g)+0.0722*Self.lin(b) }
     func ratio(_ other: Ink)->Double { (max(luminance,other.luminance)+0.05)/(min(luminance,other.luminance)+0.05) }
+    var readable:Ink { ratio(Ink(0)) >= ratio(Ink(0xffffff)) ? Ink(0):Ink(0xffffff) }
     var polar: (hue: Double,chroma: Double) {
         let x=Self.lin(r),y=Self.lin(g),z=Self.lin(b)
         let l=cbrt(0.4122214708*x+0.5363325363*y+0.0514459929*z)

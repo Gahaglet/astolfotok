@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
@@ -22,6 +22,10 @@ jobs:
           set -o pipefail
           swift test --package-path core -c release 2>&1 | tee tests.log
           grep -E 'TOTAL: [0-9]+, PASS: [0-9]+, FAIL: 0' tests.log
+      - name: Type-check for iPhone
+        run: |
+          set -o pipefail
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios15.0 -parse-as-library -typecheck -swift-version 5 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" core/Sources/AstolfotokCore/*.swift $(find src -name '*.swift') 2>&1 | tee -a tests.log
       - if: always()
         uses: actions/upload-artifact@v6
         with:

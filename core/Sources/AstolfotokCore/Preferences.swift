@@ -23,7 +23,16 @@ enum Flag: String, Codable, CaseIterable {
 }
 struct Look: Codable, Equatable {
     var seed=MonetPalette.presets[0],scheme=0,contrast=0,radius=1.0,rounded=true
+    var likeHex="",buttonHex="",tabHex=""
+    static let grays=["#38383C","#5E5E62","#808080","#98989D","#AEAEB2","#C7C7CC","#D1D1D6"]
+    static func custom(_ value:String)->String {
+        let c=value.hasPrefix("#") ? String(value.dropFirst()):value
+        if c.count != 6 || !c.allSatisfy(\.isHexDigit){return ""}
+        return "#"+c.uppercased()
+    }
+    mutating func setAll(_ hex:String){let v=Self.custom(hex);likeHex=v;buttonHex=v;tabHex=v}
     mutating func validate() {
+        likeHex=Self.custom(likeHex);buttonHex=Self.custom(buttonHex);tabHex=Self.custom(tabHex)
         seed=Ink(hex:seed).hex;scheme=scheme.clamped(0,3);contrast=contrast.clamped(0,2)
         radius=radius.isFinite ? radius.clamped(0.5,1.5) : 1
     }
