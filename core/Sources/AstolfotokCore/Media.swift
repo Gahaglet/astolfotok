@@ -2,7 +2,8 @@ import Foundation
 
 enum MediaKind:String,Codable,CaseIterable {case video,photo,avatar,sticker,mine,audio}
 struct Medium:Codable,Identifiable,Equatable {
-    var id=UUID(),filename:String,kind:MediaKind,author:String,caption:String
+    var id=UUID()
+    var filename:String,kind:MediaKind,author:String,caption:String
     var date=Date(),bytes:Int64=0,quality=0,favorite=false,seen=false
     var duration=0.0,position=0.0,source:String?=nil
     var folder:String { switch kind {case .avatar:return "Avatars";case .mine:return "Stickers/My";case .sticker:return "Stickers";default:return "Downloads"} }
@@ -67,7 +68,9 @@ enum MediaRules {
 }
 enum JobState:String,Codable {case queued,running,paused,done,failed,cancelled}
 struct Job:Equatable,Identifiable {
-    var id=UUID(),url:URL,kind:MediaKind,state=JobState.queued
+    var id=UUID()
+    var url:URL,kind:MediaKind
+    var state=JobState.queued
     var received:Int64=0,expected:Int64=0,rate=0.0
     var progress:Double {state == .done ? 1:expected>0 ? (Double(received)/Double(expected)).clamped(0,1):0}
     var eta:Int? { rate>0 && expected>received ? Int(min(1e8,ceil(Double(expected-received)/rate))) : nil }

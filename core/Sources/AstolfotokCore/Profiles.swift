@@ -4,7 +4,10 @@ import CommonCrypto
 
 enum VaultError: Error {case invalid,weakPassword,encryption}
 struct Profile:Identifiable,Equatable,Codable {
-    var id=UUID(),nickname:String,region="AUTO",tag="",note="",date=Date(),color="#F48FB1",photo:UUID?=nil
+    var id=UUID()
+    var nickname:String
+    var region="AUTO",tag="",note="",date=Date(),color="#F48FB1"
+    var photo:UUID?=nil
 }
 struct AccountStore:Codable,Equatable {
     private(set) var profiles:[Profile]=[]
