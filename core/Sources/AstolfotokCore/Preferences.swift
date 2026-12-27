@@ -24,7 +24,7 @@ enum Flag: String, Codable, CaseIterable {
 struct Look: Codable, Equatable {
     var seed=MonetPalette.presets[0],scheme=0,contrast=0,radius=1.0,rounded=true
     var likeHex="",buttonHex="",tabHex=""
-    static let grays=["#38383C","#5E5E62","#808080","#98989D","#AEAEB2","#C7C7CC","#D1D1D6"]
+    static let grays=["#383838","#5E5E5E","#808080","#989898","#AEAEAE","#C7C7C7","#D1D1D1"]
     static func custom(_ value:String)->String {
         let c=value.hasPrefix("#") ? String(value.dropFirst()):value
         if c.count != 6 || !c.allSatisfy(\.isHexDigit){return ""}
