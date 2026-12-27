@@ -16,7 +16,7 @@ def tgz(directory,content):
                 key='./'+directory+'/'+str(path.relative_to(root))
                 meta=tf.gettarinfo(str(path),arcname=key)
                 meta.uid=meta.gid=0;meta.uname=meta.gname='root';meta.mtime=epoch
-                if path.name=='Astolfotok' or path.suffix=='.dylib' or path.is_dir():meta.mode=0o755
+                if path.name in ('Astolfotok','AstolfotokKit') or path.suffix=='.dylib' or path.is_dir():meta.mode=0o755
                 else:meta.mode=0o644
                 if path.is_file():
                     with path.open('rb') as f: tf.addfile(meta,f)

@@ -23,7 +23,7 @@ enum Dialog:Identifiable {
         }
     }
 }
-enum Confirm {case delete(Set<UUID>),removeProfile(UUID),reset,clearHistory,breakTime,replace(AccountStore),clearSeen,restore}
+enum Confirm {case delete(Set<UUID>),removeProfile(UUID),reset,breakTime,replace(AccountStore),clearSeen}
 struct Note:Equatable {let id=UUID();var text:String}
 final class Studio:ObservableObject {
     @Published var conf:Preferences {
@@ -52,7 +52,7 @@ final class Studio:ObservableObject {
     @Published var collectionTab=0
     @Published var action=FileAction.files
     @Published var queue=DownloadQueue()
-    @Published var volumeEnabled=false
+    @Published var playTime=0.0
     var demo:String?
     var saveTask:DispatchWorkItem?
     var systemDark=false
@@ -65,7 +65,7 @@ final class Studio:ObservableObject {
     private var effect:AVAudioPlayer?
     var english:Bool {conf.language==2 || conf.language==0 && !(Locale.preferredLanguages.first ?? "ru").hasPrefix("ru")}
     func t(_ ru:String,_ en:String)->String {english ? en:ru}
-    var person:String { profiles.active?.nickname ?? t("Гость","Guest") }
+    var person:String { (unlocked ? profiles.active?.nickname:nil) ?? t("Гость","Guest") }
     var available:[Medium] {
         media.filter{item in
             (item.kind == .video || item.kind == .photo || item.kind == .audio) &&
@@ -79,10 +79,14 @@ final class Studio:ObservableObject {
     init() {
         let args=ProcessInfo.processInfo.arguments
         var screen:String?
+        
+        #if targetEnvironment(simulator)
         if let n=args.firstIndex(of:"-screen"),n+1<args.count {screen=args[n+1]}
+        #endif
         demo=screen
         var settings=screen==nil ? Files.loadPrefs():Preferences()
         if screen != nil{
+            if screen=="gray" || screen=="gray_feed" {settings.look.setAll("#808080");settings.look.seed="#808080"}
             settings.onboarding=screen=="onboarding";settings.language=1
             settings.look.scheme=["design_dark","feed","ticker_on_feed","sheet"].contains(screen!) ? 2:1
         }else{
@@ -96,13 +100,13 @@ final class Studio:ObservableObject {
         if let screen=screen {
             switch screen {
             case "features":page = .features
-            case "design_light","design_dark":page = .style
+            case "design_light","design_dark","gray":page = .style
             case "tickers":page = .tickers
             case "accounts":page = .accounts
             case "downloads":page = .downloads
             case "stickers":page = .collection
             case "about":page = .about
-            case "feed","ticker_on_feed","sheet":page = .feed;menu=screen=="sheet"
+            case "feed","ticker_on_feed","gray_feed","sheet":page = .feed;menu=screen=="sheet"
             case "settings":page = .settings
             default:page = .home
             }
