@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Swift core
@@ -23,7 +23,7 @@ jobs:
           swift test --package-path core -c release 2>&1 | tee tests.log
           grep -E 'TOTAL: [0-9]+, PASS: [0-9]+, FAIL: 0' tests.log
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: CoreTests
           path: tests.log

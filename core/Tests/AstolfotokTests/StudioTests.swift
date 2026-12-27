@@ -40,7 +40,7 @@ final class StudioTests:XCTestCase {
         expect(p.ticks.count==3);expect(!p[.clean]);expect(p[.react])
         expect(Preferences.load(Data("??".utf8))==p)
         expect(Preferences.parse(Data("{}".utf8))==nil)
-        let old=Preferences.load(Data(##"{"version":1,"seed":"#aabbcc","tickerCount":9}"##.utf8))
+        let old=Preferences.load(Data(#"{"version":1,"seed":"#aabbcc","tickerCount":9}"#.utf8))
         expect(old.look.seed=="#AABBCC" && old.ticks.count==9 && old.version==2)
         p.flags["unknown"]=false;p.ticks.count=23;p.ticks.size=130;p.ticks.speed=9;p.ticks.opacity=10
         p.concurrent=0;p.bulk=800;p.rate=87;p.region="XXX";p.look.seed="NO";p.check()
