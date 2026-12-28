@@ -163,7 +163,7 @@ final class ASTMenuBridge: NSObject {
             if let window = overlayWindow { window.isHidden = false }
             return
         }
-        let window = ASTMakeOverlayWindow(UIWindow.Level.normal.rawValue + 3)
+        let window = ASTMakeOverlayWindow(UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 3))
         window.backgroundColor = .clear
         window.isOpaque = false
         let host = UIHostingController(rootView: ASTTickerSurface(s: s))
