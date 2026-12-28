@@ -107,7 +107,9 @@ struct CardEditor:View {
 struct ArchivePanel:View{
     @EnvironmentObject var s:Studio
     let bytes:Data?
-    @State var pass="",again="",message=""
+    @State var pass=""
+    @State var again=""
+    @State var message=""
     @State var running=false
     var body:some View{
         Image(systemName:"lock.doc.fill").font(.system(size:45)).foregroundColor(s.c(.primary))

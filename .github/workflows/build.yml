@@ -10,39 +10,33 @@ concurrency:
   group: astolfotok-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Swift core
-        run: |
-          set -o pipefail
-          swift test --package-path core -c release 2>&1 | tee tests.log
-          grep -E 'TOTAL: [0-9]+, PASS: [0-9]+, FAIL: 0' tests.log
-      - name: Type-check for iPhone
-        run: |
-          set -o pipefail
-          xcrun --sdk iphoneos swiftc -target arm64-apple-ios15.0 -parse-as-library -typecheck -swift-version 5 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" core/Sources/AstolfotokCore/*.swift $(find src -name '*.swift') 2>&1 | tee -a tests.log
-      - if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: CoreTests
-          path: tests.log
-          retention-days: 7
-
-  device:
-    name: iPhone · IPA · iOS 15+
-    runs-on: macos-15
-    timeout-minutes: 18
+  ios:
+    name: iPhone · IPA · tests · simulator
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Check iPhone source and minimum iOS
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios15.0 -parse-as-library -typecheck -swift-version 5 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" core/Sources/AstolfotokCore/*.swift $(find src -name '*.swift') 2>&1 | tee tests.log
+      - name: Swift core
+        if: always()
+        run: |
+          set -o pipefail
+          swift test --package-path core -c release 2>&1 | tee -a tests.log
+          grep -E 'TOTAL: [0-9]+, PASS: [0-9]+, FAIL: 0' tests.log
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: CoreTests
+          path: tests.log
+          retention-days: 7
       - name: XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Compile arm64, compare original WebP and package IPA
@@ -53,22 +47,9 @@ jobs:
           name: iPhone-IPA
           path: Dist/
           retention-days: 10
-  preview:
-    name: Simulator · real screenshots
-    runs-on: macos-26
-    timeout-minutes: 22
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: '1'
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: XcodeGen
-        run: command -v xcodegen || brew install xcodegen
       - name: Compile simulator app
         run: |
           set -o pipefail
-          xcodegen generate
           xcodebuild -project Astolfotok.xcodeproj -scheme Astolfotok -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .sim CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO build 2>&1 | tee sim.log
       - name: Launch app and capture iPhone screens
         run: python3 tools/preview.py .sim/Build/Products/Debug-iphonesimulator/Astolfotok.app
