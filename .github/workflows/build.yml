@@ -57,6 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Dist
+          xcodegen generate
           xcodebuild -project Astolfotok.xcodeproj -target AstolfotokTweak -configuration Release -sdk iphoneos \
             CONFIGURATION_BUILD_DIR="$PWD/.tweak-build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
