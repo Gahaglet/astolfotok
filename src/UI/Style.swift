@@ -5,7 +5,7 @@ private extension Color {
     var rgb:Ink{
         var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
         UIColor(self).getRed(&r,green:&g,blue:&b,alpha:&a)
-        return Ink(Double(r),Double(g),Double(b))
+        return Ink(Double(r).clamped(0,1),Double(g).clamped(0,1),Double(b).clamped(0,1))
     }
 }
 struct PresetRow:View{
@@ -113,7 +113,11 @@ struct AccentPanel:View{
             HStack(spacing:9){
                 Press(s.t("Ко всем","Apply to all"),"paintbrush",.tonal){
                     let color=draft.isEmpty ? chosen:Look.custom(draft)
-                    if !color.isEmpty{s.conf.look.setAll(color);draft=color;s.touch()}
+                    if !color.isEmpty{
+                        var next=s.conf.look;next.setAll(color);next.seed=color
+                        s.conf[.accentFromPhoto]=false;s.conf.look=next
+                        s.refreshPalette();draft=color;typing=false;s.touch()
+                    }
                     else{s.notify(s.t("Проверьте HEX","Check the HEX value"))}
                 }
                 Press(s.t("Сбросить","Reset"),"arrow.uturn.backward",.outline){

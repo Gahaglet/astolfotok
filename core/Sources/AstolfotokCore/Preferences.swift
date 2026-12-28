@@ -26,8 +26,9 @@ struct Look: Codable, Equatable {
     var likeHex="",buttonHex="",tabHex=""
     static let grays=["#383838","#5E5E5E","#808080","#989898","#AEAEAE","#C7C7C7","#D1D1D1"]
     static func custom(_ value:String)->String {
-        let c=value.hasPrefix("#") ? String(value.dropFirst()):value
-        if c.count != 6 || !c.allSatisfy(\.isHexDigit){return ""}
+        let trimmed=value.trimmingCharacters(in:.whitespacesAndNewlines)
+        let c=trimmed.hasPrefix("#") ? String(trimmed.dropFirst()):trimmed
+        if c.utf8.count != 6 || !c.allSatisfy({$0.isASCII && $0.isHexDigit}){return ""}
         return "#"+c.uppercased()
     }
     mutating func setAll(_ hex:String){let v=Self.custom(hex);likeHex=v;buttonHex=v;tabHex=v}

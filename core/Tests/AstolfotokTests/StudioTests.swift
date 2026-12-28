@@ -37,6 +37,22 @@ final class StudioTests:XCTestCase {
     }
     func preferences()throws {
         var p=Preferences()
+        var project=URL(fileURLWithPath:#filePath)
+        for _ in 0..<4{project.deleteLastPathComponent()}
+        for suffix in ["Gray","Gray-likes"] {
+            let path=project.appendingPathComponent("Docs/Themes/Astolfotok-\(suffix).json")
+            let bytes=try Data(contentsOf:path)
+            var style=try JSONDecoder().decode(Look.self,from:bytes)
+            style.validate()
+            expect(style.likeHex=="#808080","gray heart from shipped preset")
+            expect(style.seed==(suffix=="Gray" ? "#808080":"#F48FB1"))
+            expect(style.buttonHex==(suffix=="Gray" ? "#808080":""))
+            expect(style.tabHex==(suffix=="Gray" ? "#808080":""))
+            var imported=Preferences()
+            imported.look=style
+            let reopened=Preferences.load(try imported.encode())
+            expect(reopened.look==style,"shipped preset survives reload")
+        }
         for gray in Look.grays {
             p.look.setAll(gray)
             let saved=Preferences.load(try p.encode())
@@ -48,6 +64,11 @@ final class StudioTests:XCTestCase {
         expect(p.look.likeHex=="#808080" && p.look.tabHex=="#AABBCC")
         p.look.setAll("oops");expect(p.look==Look())
         expect(Look.custom("f3f")=="")
+        expect(Look.custom("  #808080 \n")=="#808080")
+        expect(Look.custom("\ta0B9cf\n")=="#A0B9CF")
+        expect(Look.custom("１２３４５６")=="")
+        expect(Look.custom("ABCDEF00")=="")
+        expect(Look.custom("#8F80zz")=="")
         expect(p.ticks.count==3);expect(!p[.clean]);expect(p[.react])
         expect(Preferences.load(Data("??".utf8))==p)
         expect(Preferences.parse(Data("{}".utf8))==nil)

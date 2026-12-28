@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'Docs/**']
   workflow_dispatch:
+    inputs:
+      host:
+        description: macOS build machine
+        type: choice
+        options: [macos-15, macos-15-intel, macos-26]
+        default: macos-15
 permissions:
   contents: read
 concurrency:
@@ -12,10 +18,8 @@ concurrency:
 jobs:
   ios:
     name: iPhone · IPA · tests · simulator
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.host || 'macos-15' }}
     timeout-minutes: 30
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,8 +41,21 @@ jobs:
           name: CoreTests
           path: tests.log
           retention-days: 7
-      - name: XcodeGen
-        run: command -v xcodegen || brew install xcodegen
+      - name: XcodeGen 2.49.1
+        run: |
+          set -euo pipefail
+          base="$RUNNER_TEMP/xcodegen"
+          mkdir -p "$base"
+          curl -fsSL --retry 3 --connect-timeout 12 --max-time 100 -o "$base/tool.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $base/tool.zip" | shasum -a 256 -c -
+          ditto -x -k "$base/tool.zip" "$base"
+          binary="$base/xcodegen/bin/xcodegen"
+          test -x "$binary"
+          file "$binary"
+          dirname "$binary" >> "$GITHUB_PATH"
+      - name: Start iPhone simulator
+        run: python3 tools/preview.py boot-only
+        continue-on-error: true
       - name: Compile arm64, compare original WebP and package IPA
         run: bash tools/build-device.sh
       - if: always()

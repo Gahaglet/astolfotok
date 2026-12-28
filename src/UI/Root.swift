@@ -64,7 +64,13 @@ struct Root:View {
         }
         .foregroundColor(s.foreground).font(s.font()).tint(s.c(.primary))
         .animation(.easeOut(duration:0.23),value:s.toast?.id)
-        .onAppear{s.activate(osMode == .dark);s.makeDemoIfNeeded()}
+        .onAppear{
+            s.activate(osMode == .dark)
+            s.makeDemoIfNeeded()
+            #if targetEnvironment(simulator)
+            s.signalPreview()
+            #endif
+        }
         .onChange(of:osMode){s.activate($0 == .dark)}
         .onChange(of:s.page){_ in compact=false;UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),to:nil,from:nil,for:nil)}
         .onChange(of:phase){ state in

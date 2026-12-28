@@ -43,7 +43,7 @@ final class Studio:ObservableObject {
     @Published var toast:Note?
     @Published var menu=false
     @Published var showPicker=false
-    @Published var unlocked=false
+    @Published var unlocked=false {didSet{if loaded{refreshPalette()}}}
     @Published var query=""
     @Published var activeID:UUID?
     @Published var burst=0
@@ -90,6 +90,13 @@ final class Studio:ObservableObject {
             settings.onboarding=screen=="onboarding";settings.language=1
             settings.look.scheme=["design_dark","feed","ticker_on_feed","sheet"].contains(screen!) ? 2:1
         }else{
+            // The profile lock is local to this installation. A theme or editable
+            // preferences file must not disable it.
+            if let locked=UserDefaults.standard.object(forKey:"studio.profileLock") as? Bool {
+                settings[.biometrics]=locked
+            } else {
+                UserDefaults.standard.set(settings[.biometrics],forKey:"studio.profileLock")
+            }
             let attempts=UserDefaults.standard.integer(forKey:"starts")
             if attempts>=2 {settings[.safeMode]=true}
             UserDefaults.standard.set(attempts+1,forKey:"starts")
@@ -136,7 +143,7 @@ final class Studio:ObservableObject {
     }
     func refreshPalette(){
         let look=conf.look
-        let photo=conf[.accentFromPhoto] ? profiles.active?.photo:nil
+        let photo=unlocked && conf[.accentFromPhoto] ? profiles.active?.photo:nil
         let source=photo.flatMap{ id in media.first{$0.id==id && $0.isImage} }.flatMap{colorSource.pick(Files.path($0))}
         let palette=MonetPalette(seed:source?.hex ?? look.seed,dark:look.scheme==2 || look.scheme==0 && systemDark,amoled:look.scheme==3,contrast:look.contrast)
         if self.palette != palette {self.palette=palette}
@@ -182,7 +189,14 @@ final class Studio:ObservableObject {
         la.evaluatePolicy(.deviceOwnerAuthentication,localizedReason:t("Локальные профили Astolfotok","Local Astolfotok profiles")){ [weak self] ok,_ in
             DispatchQueue.main.async {
                 guard let self=self else{return}
-                if ok {self.unlocked=true;if enabling{self.conf[.biometrics].toggle()}}
+                if ok {
+                    self.unlocked=true
+                    if enabling{
+                        self.conf[.biometrics].toggle()
+                        if self.demo==nil {UserDefaults.standard.set(self.conf[.biometrics],forKey:"studio.profileLock")}
+                        self.flush()
+                    }
+                }
                 else {self.notify(self.t("Доступ не подтверждён","Access not confirmed"))}
             }
         }
