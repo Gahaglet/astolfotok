@@ -39,7 +39,8 @@ static const NSInteger kASTFabInteractiveTag = 0xA57;
     [self setImage:[UIImage systemImageNamed:@"music.note"] forState:UIControlStateNormal];
     self.tintColor = UIColor.whiteColor;
     self.imageView.contentMode = UIViewContentModeScaleAspectFit;
-    self.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightBold];
+    [self setPreferredSymbolConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightBold]
+                         forImageInState:UIControlStateNormal];
     return self;
 }
 - (void)layoutSubviews {
