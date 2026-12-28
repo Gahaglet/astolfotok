@@ -480,7 +480,7 @@ void ASTRegionInit(void) {
             if (ASTSwizzleDynamic(ASTClass(clsName), NSSelectorFromString(@"objectForKey:"), (IMP)ast_repl_localeObject, astLocaleObjectOrig, NO)) localeObjOK++;
         }
         if (localeObjOK > 0) localeOK++;
-        if (localeOK > 0) ASTHookRecord(@"Region.NSLocale", localeOK >= localeTotal ? ASTHookInstalled : ASTHookMissing, [NSString stringWithFormat:@"%d/%d: currentLocale, autoupdatingCurrentLocale, countryCode, regionCode, localeIdentifier, objectForKey:", localeOK, localeTotal]);
+        if (localeOK > 0) ASTHookRecord(@"Region.NSLocale", localeOK >= localeTotal ? ASTHookStateInstalled : ASTHookStateMissing, [NSString stringWithFormat:@"%d/%d: currentLocale, autoupdatingCurrentLocale, countryCode, regionCode, localeIdentifier, objectForKey:", localeOK, localeTotal]);
         else ASTHookMissing(@"Region.NSLocale", @"NSLocale methods not found");
 
         // NSTimeZone
@@ -520,7 +520,7 @@ void ASTRegionInit(void) {
         pnsOK += ASTSwizzleNamedList(pnsClasses, @[@"getTTNetHeaders"], (IMP)ast_repl_pnsHeaders, astDictRewriteOrig, NO, @"region.pns");
         pnsOK += ASTSwizzleNamedList(pnsClasses, @[@"getHeaderWithKey:"], (IMP)ast_repl_pnsHeaderKey, astDictRewriteOrig, NO, @"region.pns");
         pnsOK += ASTSwizzleNamedList(pnsClasses, @[@"getHeadersWithKeys:"], (IMP)ast_repl_pnsHeaderKeys, astDictRewriteOrig, NO, @"region.pns");
-        if (pnsOK > 0) ASTHookRecord(@"Region.PNSRegionSDK", ASTHookInstalled, [NSString stringWithFormat:@"%d hooks: getTTNetHeaders, getHeaderWithKey:, getHeadersWithKeys:", pnsOK]);
+        if (pnsOK > 0) ASTHookRecord(@"Region.PNSRegionSDK", ASTHookStateInstalled, [NSString stringWithFormat:@"%d hooks: getTTNetHeaders, getHeaderWithKey:, getHeadersWithKeys:", pnsOK]);
         else ASTHookMissing(@"Region.PNSRegionSDK", @"PNSRegionSDK classes not found");
 
         // BDRegion

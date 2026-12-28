@@ -154,7 +154,8 @@ static NSArray<NSDictionary *> *ASTVideoRungs(id aweme) {
             if (!url) url = ASTURLString(ASTKV(m, @"playAddr"));
             if (!url) continue;
             NSInteger height = ASTAwemeHeightForRung(m, video);
-            NSInteger bitrate = [[ASTKV(m, @"bitrate") isKindOfClass:NSNumber.class] ? ASTKV(m, @"bitrate") : @0 integerValue];
+            id bitrateValue = ASTKV(m, @"bitrate");
+            NSInteger bitrate = [bitrateValue isKindOfClass:NSNumber.class] ? [bitrateValue integerValue] : 0;
             NSString *codec = @"h264";
             id isH265 = ASTKV(m, @"isH265");
             if ([isH265 isKindOfClass:NSNumber.class] && [isH265 boolValue]) codec = @"h265";

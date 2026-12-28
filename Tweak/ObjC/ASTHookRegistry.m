@@ -14,14 +14,14 @@ void ASTHookRecord(NSString *name, ASTHookState state, NSString *detail) {
         if (!astRegistry) astRegistry = [NSMutableDictionary dictionary];
         NSMutableDictionary *row = [NSMutableDictionary dictionary];
         row[@"name"] = name;
-        row[@"ok"] = @(state == ASTHookInstalled);
+        row[@"ok"] = @(state == ASTHookStateInstalled);
         row[@"state"] = @(state);
         row[@"detail"] = detail ?: @"";
         astRegistry[name] = row;
     }
 }
-void ASTHookOK(NSString *name, NSString *detail) { ASTHookRecord(name, ASTHookInstalled, detail); }
-void ASTHookMissing(NSString *name, NSString *detail) { ASTHookRecord(name, ASTHookMissing, detail); }
+void ASTHookOK(NSString *name, NSString *detail) { ASTHookRecord(name, ASTHookStateInstalled, detail); }
+void ASTHookMissing(NSString *name, NSString *detail) { ASTHookRecord(name, ASTHookStateMissing, detail); }
 
 NSArray<NSDictionary<NSString *, id> *> *ASTHookList(void) {
     NSArray<NSDictionary *> *rows = nil;

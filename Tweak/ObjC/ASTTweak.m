@@ -33,7 +33,7 @@ static void ASTRunHookGroup(NSString *name, NSString *failureKey, dispatch_block
     @try {
         block();
     } @catch (NSException *exception) {
-        ASTHookRecord(failureKey ?: name, ASTHookFailed, exception.reason ?: exception.name);
+        ASTHookRecord(failureKey ?: name, ASTHookStateFailed, exception.reason ?: exception.name);
         ASTLog(@"engine: %@ failed: %@", name, exception.reason ?: exception.name);
     }
 }
@@ -62,24 +62,24 @@ static void ASTBootstrap(void) {
             BOOL safe = ASTSafeMode();
             ASTLog(@"engine: bootstrap in %@ · v1.0.0 · start #%ld · %@ · region=%@",
                    bundle, (long)starts, safe ? @"SAFE MODE" : @"active", ASTRegionCode());
-            ASTHookRecord(@"Core.Engine", ASTHookInstalled,
+            ASTHookRecord(@"Core.Engine", ASTHookStateInstalled,
                           [NSString stringWithFormat:@"v1.0.0 · %@ · %@", bundle, safe ? @"safe mode" : @"active"]);
 
             if (!safe) {
                 ASTRunHookGroup(@"Region", @"Region.NSLocale", ^{ ASTRegionInit(); });
                 ASTRunHookGroup(@"Downloads", @"Download.Gates", ^{ ASTDownloadInit(); });
             } else {
-                ASTHookRecord(@"Region.NSLocale", ASTHookDisabled, @"safe mode: region hooks skipped");
-                ASTHookRecord(@"Region.NSTimeZone", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.CTCarrier", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.NSUserDefaults", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.PNSRegionSDK", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.BDRegion", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.NetworkParams", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.Models", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Region.GeoGates", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Download.ShareSheet", ASTHookDisabled, @"safe mode");
-                ASTHookRecord(@"Download.Gates", ASTHookDisabled, @"safe mode");
+                ASTHookRecord(@"Region.NSLocale", ASTHookStateDisabled, @"safe mode: region hooks skipped");
+                ASTHookRecord(@"Region.NSTimeZone", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.CTCarrier", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.NSUserDefaults", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.PNSRegionSDK", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.BDRegion", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.NetworkParams", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.Models", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Region.GeoGates", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Download.ShareSheet", ASTHookStateDisabled, @"safe mode");
+                ASTHookRecord(@"Download.Gates", ASTHookStateDisabled, @"safe mode");
             }
             ASTRunHookGroup(@"SettingsEntry", @"Entry.SettingsRow", ^{ ASTSettingsEntryInit(); });
             ASTRunHookGroup(@"FloatingButton", @"Entry.FloatingButton", ^{ ASTFloatingButtonInit(); });

@@ -4,10 +4,10 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, ASTHookState) {
-    ASTHookInstalled = 0,
-    ASTHookMissing = 1,
-    ASTHookDisabled = 2,
-    ASTHookFailed = 3
+    ASTHookStateInstalled = 0,
+    ASTHookStateMissing = 1,
+    ASTHookStateDisabled = 2,
+    ASTHookStateFailed = 3
 };
 
 void ASTHookRecord(NSString *name, ASTHookState state, NSString * _Nullable detail);
