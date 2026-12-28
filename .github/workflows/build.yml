@@ -8,8 +8,8 @@ on:
       host:
         description: macOS build machine
         type: choice
-        options: [macos-15, macos-15-intel, macos-26]
-        default: macos-15-intel
+        options: [macos-26, macos-15, macos-15-intel]
+        default: macos-26
 permissions:
   contents: read
 concurrency:
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   ios:
     name: iPhone · IPA · tests · simulator
-    runs-on: ${{ inputs.host || 'macos-15-intel' }}
+    runs-on: ${{ inputs.host || 'macos-26' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
@@ -92,7 +92,6 @@ jobs:
           set -o pipefail
           xcodebuild -project Astolfotok.xcodeproj -scheme Astolfotok -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .sim CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO build 2>&1 | tee sim.log
       - name: Launch app and capture iPhone screens
-        continue-on-error: true
         run: |
           set -o pipefail
           python3 tools/preview.py .sim/Build/Products/Debug-iphonesimulator/Astolfotok.app 2>&1 | tee preview.log

@@ -5,6 +5,10 @@ import CryptoKit
 import ImageIO
 import Darwin
 
+// A C function pointer is a single 8-byte address, safe to hand to dladdr.
+// A Swift closure value is two words and unsafeBitCast to UnsafeRawPointer traps.
+private func astFilesAnchor() {}
+
 enum Files {
     static let manager=FileManager.default
     static let user=manager.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("Astolfotok",isDirectory:true)
@@ -30,7 +34,8 @@ enum Files {
             list.append(r.appendingPathComponent("Library/Application Support/Astolfotok/Astolfotok.bundle"))
         }
         var info=Dl_info()
-        if dladdr(unsafeBitCast({()->Void in},to:UnsafeRawPointer.self),&info) != 0,let name=info.dli_fname {
+        let anchor:@convention(c)()->Void=astFilesAnchor
+        if dladdr(unsafeBitCast(anchor,to:UnsafeRawPointer.self),&info) != 0,let name=info.dli_fname {
             list.append(URL(fileURLWithPath:String(cString:name)).deletingLastPathComponent().appendingPathComponent("Astolfotok.bundle"))
         }
         for base in ["/var/jb/Library/Application Support/Astolfotok","/Library/Application Support/Astolfotok"] {
