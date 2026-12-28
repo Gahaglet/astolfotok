@@ -19,11 +19,23 @@ jobs:
   ios:
     name: iPhone · IPA · tests · simulator
     runs-on: ${{ inputs.host || 'macos-15-intel' }}
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Select Xcode 26 (matches the iOS 26 simulator runtime)
+        run: |
+          set -euo pipefail
+          xcode=/Applications/Xcode_26.3.app
+          if [ ! -d "$xcode" ]; then
+            xcode="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          fi
+          if [ -n "${xcode:-}" ] && [ -d "$xcode" ]; then
+            echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          xcrun simctl list runtimes | head -20
       - name: Check iPhone source and minimum iOS
         run: |
           set -o pipefail
@@ -75,6 +87,31 @@ jobs:
       - name: Start iPhone simulator
         run: python3 tools/preview.py boot-only
         continue-on-error: true
+      - name: Compile simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -project Astolfotok.xcodeproj -scheme Astolfotok -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .sim CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO build 2>&1 | tee sim.log
+      - name: Launch app and capture iPhone screens
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 tools/preview.py .sim/Build/Products/Debug-iphonesimulator/Astolfotok.app 2>&1 | tee preview.log
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: SimShots
+          path: Docs/Shots/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Simulator-log
+          path: |
+            sim.log
+            preview.log
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Compile arm64, compare original WebP and package IPA
         run: bash tools/build-device.sh
       - if: always()
@@ -83,22 +120,3 @@ jobs:
           name: iPhone-IPA
           path: Dist/
           retention-days: 10
-      - name: Compile simulator app
-        run: |
-          set -o pipefail
-          xcodebuild -project Astolfotok.xcodeproj -scheme Astolfotok -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .sim CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO build 2>&1 | tee sim.log
-      - name: Launch app and capture iPhone screens
-        continue-on-error: true
-        run: python3 tools/preview.py .sim/Build/Products/Debug-iphonesimulator/Astolfotok.app
-      - if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: SimShots
-          path: Docs/Shots/
-          retention-days: 7
-      - if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: Simulator-log
-          path: sim.log
-          retention-days: 7
