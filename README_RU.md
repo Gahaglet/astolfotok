@@ -102,7 +102,7 @@ python3 tools/inject_ipa.py input/TikTok.ipa Dist/Astolfotok.dylib Dist/TikTok-A
 
 | Фича | Как реализовано | Статус |
 |---|---|---|
-| Бренд, пакет, iOS 15+, arm64/arm64e | `ru.astolfotok.tweak`, `project.yml` цель `AstolfotokTweak` (`library.dynamic`, `LD_DYLIB_INSTALL_NAME=@executable_path/Astolfotok.dylib`), deb rootless+rootful | Готово, собирается в CI |
+| Бренд, пакет, iOS 15+, arm64/arm64e | `ru.astolfotok.tweak`, `project.yml` цель `AstolfotokTweak` (`library.dynamic`, `LD_DYLIB_INSTALL_NAME=@executable_path/Astolfotok.dylib`), deb rootless+rootful | Готово, собрано в CI (прогон `52345846925`) |
 | Фильтр приложений | `Astolfotok.plist` (`com.zhiliaoapp.musically`, `com.ss.iphone.ugc.Ame`, `com.zhiliaoapp.musically.tiktok`) + `ast.extraBundles` | Готово |
 | Вход: строка в настройках TikTok | `ASTSettingsBanner` поверх `TTKSettings*` в `viewDidLayoutSubviews`/`viewDidAppear:` + сдвиг contentInset | Готово (селекторы подобраны динамически; статус `Entry.SettingsRow` в диагностике) |
 | Вход: FAB 48 pt с перетаскиванием | Pass-through окно `+2`, кнопка с тегом `0xA57`, pan + snap к краю, долгий тап → quick sheet | Готово |
@@ -128,9 +128,9 @@ python3 tools/inject_ipa.py input/TikTok.ipa Dist/Astolfotok.dylib Dist/TikTok-A
 | Журнал 1 МБ × 3, диагностика хуков | `ASTLogger`, `ASTHookList` | Готово |
 | Безопасный режим после 2 крашей | `ast.starts` + `ast.safeModeForced` в `ASTTweak.m`, синхронизация из меню | Готово |
 | Онбординг, темы/пресеты, профили `.astf`, экспорт/импорт настроек, сброс | В `PreviewApp`/`src` (меню «Настройки», «Стиль», «Профили»); в твике доступны через меню, сброс настроек твика — на странице TikTok | Готово (общее ядро) |
-| Ядро и тесты ≥150 проверок | `swift test --package-path core -c release`, `RegionTests.swift`, `StudioTests` | Готово, зелёное в CI |
-| PreviewApp и 10–14 скриншотов M3 | `PreviewApp`, `tools/preview.py` (экран `tiktok` дописан) | Собирается, скриншоты в `Docs/Shots/` (артефакт CI) |
-| CI: сборка твика + deb/dylib в `Dist/` | `.github/workflows/build.yml`, шаг «Build Astolfotok tweak», `tools/package_tweak.py` | Готово |
+| Ядро и тесты ≥150 проверок | `swift test --package-path core -c release`, `RegionTests.swift`, `StudioTests` | Готово: `TOTAL: 1514, PASS: 1514, FAIL: 0` (прогон `52345846925`) |
+| PreviewApp и 10–14 скриншотов M3 | `PreviewApp`, `tools/preview.py` (14 экранов: `home onboarding features design_light design_dark gray tickers accounts downloads stickers about sheet ticker_on_feed tiktok`) | 14 PNG сняты в симуляторе iPhone 17 Pro / iOS 26.5, `SIM CHECKS: 54 PASS: 54 FAIL: 0`, лежат в `Docs/Shots/` |
+| CI: сборка твика + deb/dylib в `Dist/` | `.github/workflows/build.yml`, шаг «Build Astolfotok tweak», `tools/package_tweak.py` | Готово, зелёный прогон `52345846925` (11m06s), артефакты скачаны в `Dist/` |
 | IPA-инжект | `tools/inject_ipa.py` (Mach-O `LC_LOAD_DYLIB` + copy dylib/bundle) | Готово; без `input/TikTok.ipa` не запускается |
 | README_RU, CONVEYOR_STATUS, CREDITS | Этот файл и соседние | Готово |
 
@@ -146,7 +146,7 @@ python3 tools/package_tweak.py .tweak-build        # Dist/*.deb, Dist/Astolfotok
 bash tools/build-device.sh                         # приложение-компаньон: IPA + AstolfotokApp*.deb
 ```
 
-На GitHub Actions (`.github/workflows/build.yml`) один Mac-раннер последовательно делает: проверку типов iPhone-исходников, `swift test`, XcodeGen, сборку `AstolfotokTweak` + `package_tweak.py` + `plutil`/`lipo`/`otool`/`ar t`, сборку и упаковку приложения (`build-device.sh`), сборку симулятора и съёмку 12 экранов (шаг скриншотов `continue-on-error`, его падения не валят сборку). Артефакты: `iPhone-IPA` (`Dist/` с `Astolfotok-rootless.deb`, `Astolfotok.deb`, `Astolfotok.dylib`), `CoreTests`, `SimShots`.
+На GitHub Actions (`.github/workflows/build.yml`) один Mac-раннер (`macos-26`, Xcode 26.3 + iOS 26 simulator) последовательно делает: выбор Xcode 26, проверку типов iPhone-исходников, `swift test`, XcodeGen, сборку `AstolfotokTweak` + `package_tweak.py` + `plutil`/`lipo`/`otool`/`ar t`, сборку симулятора, съёмку 14 экранов через `tools/preview.py` (падение скриншотов теперь валит джоб), сборку и упаковку приложения (`build-device.sh`). Артефакты: `iPhone-IPA` (`Dist/` с `Astolfotok-rootless.deb`, `Astolfotok.deb`, `Astolfotok.dylib`, `Astolfotok.bundle`, `Astolfotok-unsigned.ipa`), `CoreTests`, `SimShots` (14 PNG), `Simulator-log` (`sim.log`, `preview.log`).
 
 ## Ограничения и предупреждения
 
