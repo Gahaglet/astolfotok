@@ -4,13 +4,20 @@
 
 static NSMutableDictionary<NSString *, NSMutableDictionary *> *astRegistry = nil;
 
+static NSObject *ASTRegistryLock(void) {
+    static NSObject *lock = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ lock = [NSObject new]; });
+    return lock;
+}
+
 static NSString *ASTKey(Class cls, SEL sel) {
     return [NSString stringWithFormat:@"%@|%@", NSStringFromClass(cls), NSStringFromSelector(sel)];
 }
 
 void ASTHookRecord(NSString *name, ASTHookState state, NSString *detail) {
     if (!name.length) return;
-    @synchronized (astRegistry ?: (id)[ASTHookRegistry class]) {
+    @synchronized (ASTRegistryLock()) {
         if (!astRegistry) astRegistry = [NSMutableDictionary dictionary];
         NSMutableDictionary *row = [NSMutableDictionary dictionary];
         row[@"name"] = name;
@@ -25,7 +32,7 @@ void ASTHookMissing(NSString *name, NSString *detail) { ASTHookRecord(name, ASTH
 
 NSArray<NSDictionary<NSString *, id> *> *ASTHookList(void) {
     NSArray<NSDictionary *> *rows = nil;
-    @synchronized (astRegistry ?: (id)[ASTHookRegistry class]) {
+    @synchronized (ASTRegistryLock()) {
         rows = [astRegistry.allValues copy] ?: @[];
     }
     return [rows sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
