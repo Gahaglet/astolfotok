@@ -57,10 +57,10 @@ public enum RegionTable {
     }
     public static func isValidCode(_ code: String) -> Bool { region(code) != nil }
     public static func isValidMCC(_ value: String) -> Bool {
-        value.utf8.count == 3 && value.allSatisfy { $0 >= 48 && $0 <= 57 }
+        value.utf8.count == 3 && value.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
     }
     public static func isValidMNC(_ value: String) -> Bool {
-        (2...3).contains(value.utf8.count) && value.allSatisfy { $0 >= 48 && $0 <= 57 }
+        (2...3).contains(value.utf8.count) && value.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
     }
     public static func name(_ code: String, russian: Bool) -> String {
         guard let r = region(code) else { return autoCode }
