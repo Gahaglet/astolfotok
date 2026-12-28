@@ -55,6 +55,7 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: AST_TWEAK
         LD_DYLIB_INSTALL_NAME: "@executable_path/Astolfotok.dylib"
         OTHER_LDFLAGS: -ObjC
+        CLANG_ENABLE_OBJC_ARC: YES
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""

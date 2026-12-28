@@ -39,7 +39,7 @@ struct TikTokPage:View {
     var selectedRegion:Int{regionCodes.firstIndex(of:t.text(TweakConfig.regionCode).uppercased()) ?? 1}
     var body:some View {
         let _=t.revision
-        let ru=!s.english
+        let ru = !s.english
         let code=t.text(TweakConfig.regionCode).uppercased()
         let active=t.flag(TweakConfig.regionEnabled) && RegionTable.isValidCode(code)
         Tile(.primaryContainer){

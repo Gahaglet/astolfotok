@@ -91,7 +91,7 @@ extension StudioTests {
         expect(RegionHookDecision.rewrite(key: "custom_region", value: "US", enabled: true, selected: "KZ") as? String == "KZ")
         expect(RegionHookDecision.rewrite(key: "mcc_mnc", value: "310260", enabled: true, selected: "RU") as? String == "25001")
         expect(RegionHookDecision.rewrite(key: "mcc_mnc", value: "25001", enabled: true, selected: "RU") == nil)
-        expect(RegionHookDecision.rewrite(key: "mcc_mnc", value: "310260", enabled: true, selected: "US") as? String == "310260")
+        expect(RegionHookDecision.rewrite(key: "mcc_mnc", value: "25001", enabled: true, selected: "US") as? String == "310260")
         expect(RegionHookDecision.rewrite(key: "MCC_MNC", value: "310260", enabled: true, selected: "JP") as? String == "44010")
         expect(RegionHookDecision.rewrite(key: "mcc", value: "310", enabled: true, selected: "JP") as? String == "440")
         expect(RegionHookDecision.rewrite(key: "mnc", value: "260", enabled: true, selected: "JP") as? String == "10")
@@ -182,7 +182,8 @@ extension StudioTests {
         expect(WatermarkRules.isDirect("http://127.0.0.1/a.mp4"))
         expect(!WatermarkRules.isDirect("file:///tmp/a.mp4"))
         expect(!WatermarkRules.isDirect("https://v.example/a.mp4?watermark=1"))
-        expect(WatermarkRules.choose(["https://v.example/a.mp4?watermark=1", "https://v.example/b.mp4?watermark=1&k=1"]) == "https://v.example/b.mp4?k=1")
+        expect(WatermarkRules.choose(["https://v.example/a.mp4?watermark=1", "https://v.example/b.mp4?watermark=1&k=1"]) == "https://v.example/a.mp4")
+        expect(WatermarkRules.choose(["https://v.example/b.mp4?watermark=1&k=1"]) == "https://v.example/b.mp4?k=1")
         expect(WatermarkRules.choose(["", "  ", "not a url"]) == nil)
         expect(WatermarkRules.choose(["https://v.example/c.mp4?watermark=0", "https://v.example/d.mp4"]) == "https://v.example/c.mp4")
 

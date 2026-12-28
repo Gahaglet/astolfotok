@@ -189,7 +189,7 @@ public enum RegionCacheReset {
         "select_region", "user_region_cache", "region_decision", "cached_country", "geo_cache"
     ]
     public static let protectedWords = ["account", "passport", "login", "user_id", "uid", "token", "session", "ast."]
-    public static let cacheFileWords = ["region", "geo"]
+    public static let cacheFileWords = ["regioncache", "cachedregion", "geo"]
     public static let cacheFileSuffixes = [".plist", ".json", ".db", ".cache", ".sqlite"]
 
     public static func matches(_ key: String) -> Bool {
@@ -206,7 +206,9 @@ public enum RegionCacheReset {
         let lower = name.lowercased()
         if protectedWords.contains(where: { lower.contains($0) }) { return false }
         guard cacheFileSuffixes.contains(where: { lower.hasSuffix($0) }) else { return false }
-        return cacheFileWords.contains(where: { lower.contains($0) })
+        let stem = lower.split(separator: ".", maxSplits: 1).first.map(String.init) ?? lower
+        let compact = stem.replacingOccurrences(of: "_", with: "").replacingOccurrences(of: "-", with: "")
+        return cacheFileWords.contains(where: { compact.contains($0) })
     }
     public static func planFiles(existing: [String]) -> [String] { existing.filter(matchesFile).sorted() }
 }
