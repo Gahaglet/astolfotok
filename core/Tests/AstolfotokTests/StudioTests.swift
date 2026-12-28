@@ -14,6 +14,7 @@ final class StudioTests:XCTestCase {
         try profiles()
         animation()
         media()
+        regionsAndDownloads()
     }
     func palettes(){
         expect(Ink(hex:"bad")==Ink(0xF48FB1));expect(Ink(hex:"#ffb100").argb==0xffffb100)

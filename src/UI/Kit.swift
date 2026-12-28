@@ -19,8 +19,8 @@ extension Studio {
         .system(size:n,weight:weight,design:conf[.roundFont] ? .rounded:.default)
     }
     func name(_ p:Page)->String{
-        let ru=["Главная","Функции","Загрузки","Профили","Стиль","Астольфики","Стикеры и аватарки","Диагностика","Лента","Настройки","История"]
-        let en=["Home","Features","Library","Profiles","Style","Mascots","Stickers & avatars","Diagnostics","Feed","Settings","History"]
+        let ru=["Главная","Функции","Загрузки","Профили","Стиль","Астольфики","Стикеры и аватарки","Диагностика","Лента","Настройки","История","TikTok"]
+        let en=["Home","Features","Library","Profiles","Style","Mascots","Stickers & avatars","Diagnostics","Feed","Settings","History","TikTok"]
         return (english ? en:ru)[p.rawValue]
     }
     var presets:[String] {

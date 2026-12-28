@@ -26,6 +26,40 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ru.astolfotok.kit
         SKIP_INSTALL: YES
         DEFINES_MODULE: YES
+  AstolfotokTweak:
+    type: library.dynamic
+    platform: iOS
+    sources:
+      - path: Tweak/ObjC
+      - path: Tweak/Swift
+      - path: core/Sources/AstolfotokCore
+      - path: src
+    dependencies:
+      - sdk: CoreTelephony.framework
+      - sdk: Photos.framework
+      - sdk: AVFoundation.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: ImageIO.framework
+      - sdk: Security.framework
+      - sdk: QuartzCore.framework
+    settings:
+      base:
+        PRODUCT_NAME: Astolfotok
+        PRODUCT_BUNDLE_IDENTIFIER: ru.astolfotok.tweak
+        EXECUTABLE_PREFIX: ""
+        WRAPPER_EXTENSION: dylib
+        MACH_O_TYPE: mh_dylib
+        DEFINES_MODULE: NO
+        SKIP_INSTALL: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Tweak/Astolfotok-Bridging-Header.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: AST_TWEAK
+        LD_DYLIB_INSTALL_NAME: "@executable_path/Astolfotok.dylib"
+        OTHER_LDFLAGS: -ObjC
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Astolfotok
   Astolfotok:
     type: application
     platform: iOS

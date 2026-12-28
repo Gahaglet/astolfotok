@@ -23,7 +23,7 @@ sim('install',udid,sys.argv[1],timeout=150)
 container=Path(sim('get_app_container',udid,app,'data').strip())
 checks=0
 sim('status_bar',udid,'override','--time','09:41','--batteryState','charged','--batteryLevel','100','--wifiBars','3')
-for i,name in enumerate('gray gray_feed home onboarding design_light design_dark features accounts downloads stickers sheet ticker_on_feed tickers about settings'.split()):
+for i,name in enumerate('gray gray_feed home onboarding design_light design_dark features accounts downloads stickers sheet ticker_on_feed tickers about settings tiktok'.split()):
     out=sim('launch','--terminate-running-process',udid,app,'-screen',name,'-verify-preview',timeout=110)
     pid=int(out.split(':')[-1].strip())
     ready=container/'Documents'/('ready-'+str(pid)+'.json')

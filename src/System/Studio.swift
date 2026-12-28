@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 import Photos
 
 enum Page:Int,CaseIterable {
-    case home,features,downloads,accounts,style,tickers,collection,about,feed,settings,history
-    var symbol:String {["house.fill","switch.2","arrow.down.circle.fill","person.2.fill","paintpalette.fill","sparkles","square.grid.2x2.fill","info.circle.fill","play.fill","gearshape.fill","clock.arrow.circlepath"][rawValue]}
+    case home,features,downloads,accounts,style,tickers,collection,about,feed,settings,history,tiktok
+    var symbol:String {["house.fill","switch.2","arrow.down.circle.fill","person.2.fill","paintpalette.fill","sparkles","square.grid.2x2.fill","info.circle.fill","play.fill","gearshape.fill","clock.arrow.circlepath","globe.americas.fill"][rawValue]}
 }
 enum FileAction { case files,avatar,sticker,mine,config,theme,archive,seed }
 enum Dialog:Identifiable {
@@ -65,6 +65,20 @@ final class Studio:ObservableObject {
     private var effect:AVAudioPlayer?
     var english:Bool {conf.language==2 || conf.language==0 && !(Locale.preferredLanguages.first ?? "ru").hasPrefix("ru")}
     func t(_ ru:String,_ en:String)->String {english ? en:ru}
+    var landing:Page {
+        #if AST_TWEAK
+        return .tiktok
+        #else
+        return .home
+        #endif
+    }
+    var hostNote:String {
+        #if AST_TWEAK
+        return t("Твик подключён к TikTok. Настройки региона, загрузок и твика применяются внутри TikTok, а медиатека и профили хранятся в контейнере TikTok.","The tweak is attached to TikTok. Region, download and tweak settings apply inside TikTok, while the library and profiles live in TikTok's container.")
+        #else
+        return t("Личная медиатека с локальными профилями. Приложение не имеет доступа к сессиям TikTok.","A personal library with local profiles. The app cannot access your TikTok sessions.")
+        #endif
+    }
     var person:String { (unlocked ? profiles.active?.nickname:nil) ?? t("Гость","Guest") }
     var available:[Medium] {
         media.filter{item in
@@ -92,14 +106,20 @@ final class Studio:ObservableObject {
         }else{
             // The profile lock is local to this installation. A theme or editable
             // preferences file must not disable it.
-            if let locked=UserDefaults.standard.object(forKey:"studio.profileLock") as? Bool {
+            if let locked=UserDefaults.standard.object(forKey:Files.profileLockKey) as? Bool {
                 settings[.biometrics]=locked
             } else {
-                UserDefaults.standard.set(settings[.biometrics],forKey:"studio.profileLock")
+                UserDefaults.standard.set(settings[.biometrics],forKey:Files.profileLockKey)
             }
-            let attempts=UserDefaults.standard.integer(forKey:"starts")
+            #if AST_TWEAK
+            // Crash guard lives in the tweak constructor: two starts without a
+            // clean session turn safe mode on for the next launch.
+            if UserDefaults.standard.bool(forKey:Files.forceSafeKey) {settings[.safeMode]=true}
+            #else
+            let attempts=UserDefaults.standard.integer(forKey:Files.startsKey)
             if attempts>=2 {settings[.safeMode]=true}
-            UserDefaults.standard.set(attempts+1,forKey:"starts")
+            UserDefaults.standard.set(attempts+1,forKey:Files.startsKey)
+            #endif
         }
         settings.check()
         conf=settings
@@ -115,6 +135,7 @@ final class Studio:ObservableObject {
             case "about":page = .about
             case "feed","ticker_on_feed","gray_feed","sheet":page = .feed;menu=screen=="sheet"
             case "settings":page = .settings
+            case "tiktok":page = .tiktok
             default:page = .home
             }
             profiles.save(Profile(nickname:"kamensk_09",region:"RU",tag:"Личный",note:"Городские зарисовки",color:"#ED6D9A"))
@@ -129,14 +150,19 @@ final class Studio:ObservableObject {
             media=list.filter(Files.valid)
             usage=Files.read(Files.stats,type:TimeStats.self) ?? TimeStats()
             usage.record(Files.today)
-            if settings[.resume],let raw=UserDefaults.standard.string(forKey:"current") {activeID=UUID(uuidString:raw)}
+            if settings[.resume],let raw=UserDefaults.standard.string(forKey:Files.currentKey) {activeID=UUID(uuidString:raw)}
             StudioLog.add(.opened)
+            #if AST_TWEAK
+            page = landing
+            #endif
         }
         refreshPalette();loaded=true
-        if let u=Bundle.main.url(forResource:"pat",withExtension:"wav"){effect=try? AVAudioPlayer(contentsOf:u)}
+        if let u=Files.resource("pat","wav"){effect=try? AVAudioPlayer(contentsOf:u)}
+        #if !AST_TWEAK
         if screen==nil {
-            DispatchQueue.main.asyncAfter(deadline:.now()+4){UserDefaults.standard.set(0,forKey:"starts")}
+            DispatchQueue.main.asyncAfter(deadline:.now()+4){UserDefaults.standard.set(0,forKey:Files.startsKey)}
         }
+        #endif
     }
     func activate(_ dark:Bool){
         systemDark=dark;refreshPalette()
@@ -166,8 +192,12 @@ final class Studio:ObservableObject {
         do{
             try Files.prefs(conf)
             try SafeFiles.save(JSONEncoder().encode(usage),to:Files.stats)
-            if conf[.resume] {UserDefaults.standard.set(activeID?.uuidString,forKey:"current")}
-            else{UserDefaults.standard.removeObject(forKey:"current")}
+            if conf[.resume] {UserDefaults.standard.set(activeID?.uuidString,forKey:Files.currentKey)}
+            else{UserDefaults.standard.removeObject(forKey:Files.currentKey)}
+            NotificationCenter.default.post(name:Notification.Name("ASTPreferencesChanged"),object:nil)
+            #if AST_TWEAK
+            ASTTickerRefresh()
+            #endif
         }catch{StudioLog.add(.resourceError);notify(t("Ошибка записи","Could not save"))}
     }
     func saveCatalog(){
@@ -193,7 +223,7 @@ final class Studio:ObservableObject {
                     self.unlocked=true
                     if enabling{
                         self.conf[.biometrics].toggle()
-                        if self.demo==nil {UserDefaults.standard.set(self.conf[.biometrics],forKey:"studio.profileLock")}
+                        if self.demo==nil {UserDefaults.standard.set(self.conf[.biometrics],forKey:Files.profileLockKey)}
                         self.flush()
                     }
                 }
@@ -221,7 +251,7 @@ final class Studio:ObservableObject {
     func go(_ target:Page){
         menu=false;query="";touch()
         withAnimation(.spring(response:0.36,dampingFraction:0.87)){
-            if page != target && page.rawValue<5 {previous=page}
+            if page != target && (page.rawValue<5 || page == .tiktok) {previous=page}
             page=target
         }
     }

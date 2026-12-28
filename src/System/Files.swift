@@ -3,6 +3,7 @@ import UIKit
 import Security
 import CryptoKit
 import ImageIO
+import Darwin
 
 enum Files {
     static let manager=FileManager.default
@@ -13,12 +14,47 @@ enum Files {
     static let logFile=user.appendingPathComponent("Logs/astolfotok.log")
     static let catalog=secure.appendingPathComponent("Media.json")
     static let stats=secure.appendingPathComponent("Today.json")
+    static let prefsKey="ast.preferences"
+    static let profileLockKey="ast.profileLock"
+    static let startsKey="ast.starts"
+    static let currentKey="ast.current"
+    static let forceSafeKey="ast.safeModeForced"
     static let imageHash="9e3560a4c1568f097dbaf67495898b7910a90080b7d890518d31bf2e55e41035"
-    static let mascotURL=Bundle.main.url(forResource:"astolfo",withExtension:"webp")
+    // Inside the Astolfotok app the resources sit in the main bundle. Inside the
+    // tweak they live in Astolfotok.bundle next to the dylib or in a deb location.
+    static let bundleURL:URL?={
+        var list=[URL]()
+        if let u=Bundle.main.url(forResource:"Astolfotok",withExtension:"bundle"){list.append(u)}
+        if let r=Bundle.main.resourceURL {
+            list.append(r.appendingPathComponent("Astolfotok.bundle"))
+            list.append(r.appendingPathComponent("Library/Application Support/Astolfotok/Astolfotok.bundle"))
+        }
+        var info=Dl_info()
+        if dladdr(unsafeBitCast({()->Void in},to:UnsafeRawPointer.self),&info) != 0,let name=info.dli_fname {
+            list.append(URL(fileURLWithPath:String(cString:name)).deletingLastPathComponent().appendingPathComponent("Astolfotok.bundle"))
+        }
+        for base in ["/var/jb/Library/Application Support/Astolfotok","/Library/Application Support/Astolfotok"] {
+            list.append(URL(fileURLWithPath:base).appendingPathComponent("Astolfotok.bundle"))
+        }
+        return list.first{manager.fileExists(atPath:$0.path)}
+    }()
+    static func resource(_ name:String,_ ext:String)->URL?{
+        if let b=bundleURL {
+            if let u=Bundle(url:b)?.url(forResource:name,withExtension:ext){return u}
+            let direct=b.appendingPathComponent("\(name).\(ext)")
+            if manager.fileExists(atPath:direct.path){return direct}
+        }
+        return Bundle.main.url(forResource:name,withExtension:ext)
+    }
+    static let atlasImage:UIImage?={
+        guard let u=resource("astolfo-atlas","png") else{return nil}
+        return UIImage(contentsOfFile:u.path)
+    }()
+    static let mascotURL=resource("astolfo","webp")
     static let mascot:UIImage={
         guard let u=mascotURL,let src=CGImageSourceCreateWithURL(u as CFURL,nil),
               let image=CGImageSourceCreateImageAtIndex(src,0,nil) else {
-            return UIImage(named:"astolfo-atlas.png") ?? UIImage()
+            return atlasImage ?? UIImage()
         }
         return UIImage(cgImage:image)
     }()
@@ -53,13 +89,13 @@ enum Files {
         return nil
     }
     static func loadPrefs()->Preferences {
-        let raw=[data(config),data(config.appendingPathExtension("bak1")),UserDefaults.standard.data(forKey:"studio.preferences")]
+        let raw=[data(config),data(config.appendingPathExtension("bak1")),UserDefaults.standard.data(forKey:prefsKey),UserDefaults.standard.data(forKey:"studio.preferences")]
         return raw.compactMap{$0}.compactMap(Preferences.parse).first ?? Preferences()
     }
     static func prefs(_ settings:Preferences)throws{
         let d=try settings.encode()
         if let source=data(config),Preferences.parse(source) != nil {try SafeFiles.rotate(config,max:1)}
-        try SafeFiles.save(d,to:config);UserDefaults.standard.set(d,forKey:"studio.preferences")
+        try SafeFiles.save(d,to:config);UserDefaults.standard.set(d,forKey:prefsKey)
     }
     static func path(_ media:Medium)->URL {
         user.appendingPathComponent(media.folder).appendingPathComponent((media.filename as NSString).lastPathComponent)
@@ -81,7 +117,7 @@ enum Files {
         var engine=TickerEngine()
         for _ in 0..<90{engine.advance(dt:1.0/60,width:390,options:TickerOptions())}
         let prefsOK=(try? Preferences().encode()).flatMap(Preferences.parse) != nil
-        return [imageOK(),fileOK,prefsOK,p[.primary].ratio(p[.onPrimary])>=4.5 && p[.background] != q[.background],engine.sprites.count==3,Bundle.main.url(forResource:"astolfo-atlas",withExtension:"png") != nil]
+        return [imageOK(),fileOK,prefsOK,p[.primary].ratio(p[.onPrimary])>=4.5 && p[.background] != q[.background],engine.sprites.count==3,resource("astolfo-atlas","png") != nil]
     }
 }
 

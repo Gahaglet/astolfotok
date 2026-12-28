@@ -8,8 +8,7 @@ private final class ClockBridge:NSObject {
 }
 final class SpriteView:UIView {
     private static let atlas:CGImage?={
-        guard let url=Bundle.main.url(forResource:"astolfo-atlas",withExtension:"png") else{return nil}
-        return UIImage(contentsOfFile:url.path)?.cgImage
+        Files.atlasImage?.cgImage
     }()
     private var clock:CADisplayLink?
     private var engine=TickerEngine()

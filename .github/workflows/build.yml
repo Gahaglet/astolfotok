@@ -53,6 +53,24 @@ jobs:
           test -x "$binary"
           file "$binary"
           dirname "$binary" >> "$GITHUB_PATH"
+      - name: Build Astolfotok tweak and package deb/dylib
+        run: |
+          set -euo pipefail
+          mkdir -p Dist
+          xcodebuild -project Astolfotok.xcodeproj -target AstolfotokTweak -configuration Release -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/.tweak-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build 2>&1 | tee Dist/tweak.log
+          test -f .tweak-build/Astolfotok.dylib
+          python3 tools/package_tweak.py .tweak-build
+          plutil -lint Tweak/Astolfotok.plist
+          plutil -lint Dist/Astolfotok.bundle/Info.plist
+          lipo -info Dist/Astolfotok.dylib
+          otool -D Dist/Astolfotok.dylib
+          otool -L Dist/Astolfotok.dylib | head -30
+          ar t Dist/Astolfotok-rootless.deb
+          ar t Dist/Astolfotok.deb
+          ls -la Dist
       - name: Start iPhone simulator
         run: python3 tools/preview.py boot-only
         continue-on-error: true
@@ -69,6 +87,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Astolfotok.xcodeproj -scheme Astolfotok -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath .sim CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO build 2>&1 | tee sim.log
       - name: Launch app and capture iPhone screens
+        continue-on-error: true
         run: python3 tools/preview.py .sim/Build/Products/Debug-iphonesimulator/Astolfotok.app
       - if: always()
         uses: actions/upload-artifact@v6

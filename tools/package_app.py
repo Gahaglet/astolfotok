@@ -26,7 +26,7 @@ Path('Dist').mkdir(exist_ok=True)
 for suffix,prefix,arch in [('', 'Applications','iphoneos-arm'),('-rootless','var/jb/Applications','iphoneos-arm64')]:
     control=('Package: ru.astolfotok.app\nVersion: 1.0.0\nArchitecture: '+arch+
              '\nMaintainer: Astolfotok\nName: Astolfotok\nSection: Applications\nDescription: Local iOS media companion. Unsigned development payload.\n').encode()
-    file=Path('Dist/Astolfotok'+suffix+'.deb')
+    file=Path('Dist/AstolfotokApp'+suffix+'.deb')
     with file.open('wb') as out:
         out.write(b'!<arch>\n')
         for label,data in [('debian-binary',b'2.0\n'),('control.tar.gz',tgz('',control)),('data.tar.gz',tgz(prefix+'/'+root.name,None))]:

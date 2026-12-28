@@ -97,7 +97,7 @@ struct Root:View {
                 Orb("magnifyingglass",s.t("Поиск","Search")){s.go(.features)}
             }
             if s.page == .settings {Orb("info",s.t("Диагностика","Diagnostics")){s.go(.about)}}
-            else if s.page.rawValue<5 {
+            else if s.page.rawValue<5 || s.page == .tiktok {
                 Orb("gearshape",s.t("Настройки","Settings")){s.go(.settings)}
             }
         }.padding(.horizontal,18).frame(height:compact ? 61:77)
@@ -121,6 +121,7 @@ struct Root:View {
                 case .about:DiagnosticPage()
                 case .settings:SettingsPage()
                 case .history:HistoryPage()
+                case .tiktok:TikTokPage()
                 case .feed:EmptyView()
                 }
             }.frame(maxWidth:720,alignment:.leading).padding(.horizontal,18).padding(.bottom,wantsTrack ? CGFloat(s.conf.ticks.size)+35:28)
@@ -170,7 +171,7 @@ struct Welcome:View{
     var headings:[String]{s.english ? ["Meet Astolfotok","Your local feed","Choose your colors","Tiny companions","Ready to watch"]:["Привет, я Астольфо!","Своя лента","Выберите палитру","Астольфики","Всё готово"]}
     var captions:[String]{s.english ? ["Your videos, profiles and favorite images in one place.","Import a video from Files and personalize its controls. Files stay on this device.","Adjust each accent later, including hearts and navigation.","Tap one to give it a heart. Set the count to zero to hide the track.","Choose your first file or explore the style studio."]:["Соберите видео, любимые картинки и стикеры в своей медиатеке.","Откройте видео из Файлов и настройте просмотр. Коллекция хранится на этом устройстве.","Цвет лайков, кнопок и вкладок можно менять по отдельности.","Коснитесь миниатюры, чтобы погладить. Ноль отключает дорожку.","Добавьте первый файл или загляните в раздел «Стиль»."]}
     func finish(){
-        withAnimation(.easeOut(duration:0.24)){s.conf.onboarding=false;s.page = .home}
+        withAnimation(.easeOut(duration:0.24)){s.conf.onboarding=false;s.page = s.landing}
         s.flush()
     }
     var body:some View{

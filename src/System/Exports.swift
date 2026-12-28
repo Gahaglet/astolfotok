@@ -141,7 +141,7 @@ extension Studio {
                 }
                 if kind == .sticker {
                     g.clear(rect)
-                    if let atlas=UIImage(named:"astolfo-atlas.png")?.cgImage?.cropping(to:CGRect(x:0,y:i*192,width:192,height:192)){
+                    if let atlas=Files.atlasImage?.cgImage?.cropping(to:CGRect(x:0,y:i*192,width:192,height:192)){
                         UIImage(cgImage:atlas).draw(in:CGRect(x:0,y:160,width:390,height:390))
                     }
                 }

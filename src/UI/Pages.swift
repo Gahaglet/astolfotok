@@ -155,6 +155,7 @@ struct SettingsPage:View {
             FeatureSwitch(.safeMode)
             Press(s.t("Сбросить настройки","Reset settings"),"arrow.counterclockwise",.outline){s.confirm = .reset}
         }
+        Press("TikTok","globe.americas.fill",.tonal){s.go(.tiktok)}
         Press(s.t("О приложении","About"),"info.circle",.tonal){s.go(.about)}
     }
 }
@@ -173,7 +174,7 @@ struct DiagnosticPage:View {
                     Text("1.0.0   /   iOS 15+").font(s.font(14))
                 }.foregroundColor(s.c(.onPrimaryContainer))
             }
-            Text(s.t("Личная медиатека с локальными профилями. Приложение не имеет доступа к сессиям TikTok.","A personal library with local profiles. The app cannot access your TikTok sessions.")).font(s.font(14)).foregroundColor(s.c(.onPrimaryContainer))
+            Text(s.hostNote).font(s.font(14)).foregroundColor(s.c(.onPrimaryContainer))
         }
         Tile{
             ForEach(labels.indices,id:\.self){i in
