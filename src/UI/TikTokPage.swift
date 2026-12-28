@@ -173,8 +173,8 @@ struct TikTokPage:View {
     }
     func refreshHooks(){
         #if AST_TWEAK
-        hooks=ASTHookList() as? [[String:Any]] ?? []
-        jobs=ASTDownloadsSnapshot() as? [[String:Any]] ?? []
+        hooks=ASTHookList()
+        jobs=ASTDownloadsSnapshot()
         logLines=ASTLogLines().reversed().map{$0}
         #endif
     }
