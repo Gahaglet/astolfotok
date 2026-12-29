@@ -1,17 +1,20 @@
 """Inject Astolfotok.dylib into a decrypted TikTok IPA.
 
 Usage: python3 tools/inject_ipa.py [input.ipa] [dylib] [output.ipa]
+           [--bundle-id com.astolfotok.tiktok] [--display-name "TikTok Astolfo"]
 Defaults: input/TikTok.ipa, Dist/Astolfotok.dylib, Dist/TikTok-Astolfotok.ipa
 
 The script copies the IPA, adds Astolfotok.dylib and Astolfotok.bundle next to
 the TikTok executable and appends LC_LOAD_DYLIB @executable_path/Astolfotok.dylib.
+--bundle-id rewrites CFBundleIdentifier so Sideloadly's automatic bundle ID
+becomes <new id>.<TeamID>, letting this mod coexist with other TikTok mods.
 If the Mach-O header has no free padding for the new load command, use Sideloadly
 "Tweak Injection" with Dist/Astolfotok-rootless.deb instead.
 """
 from pathlib import Path
+import argparse
 import plistlib
 import struct
-import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,8 +22,12 @@ LC_LOAD_DYLIB = 0xC
 MH_MAGIC_64 = 0xFEEDFACF
 FAT_MAGIC = 0xCAFEBABE
 FAT_MAGIC_64 = 0xCAFEBABF
-ALLOWED = {"com.zhiliaoapp.musically", "com.ss.iphone.ugc.Ame", "com.zhiliaoapp.musically.tiktok"}
+ALLOWED = {"com.zhiliaoapp.musically", "com.ss.iphone.ugc.Ame", "com.zhiliaoapp.musically.tiktok", "com.astolfotok.tiktok"}
 DYLIB_INSTALL_NAME = b"@executable_path/Astolfotok.dylib"
+
+
+def bundle_allowed(bundle_id: str) -> bool:
+    return any(bundle_id == allowed or bundle_id.startswith(allowed + ".") for allowed in ALLOWED)
 
 
 def align8(n: int) -> int:
@@ -119,9 +126,18 @@ def find_payload(names: list[str]) -> tuple[str, str]:
 
 
 def main() -> None:
-    src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "input" / "TikTok.ipa"
-    dylib = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "Dist" / "Astolfotok.dylib"
-    dst = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "Dist" / "TikTok-Astolfotok.ipa"
+    parser = argparse.ArgumentParser(description="Inject Astolfotok into a decrypted TikTok IPA")
+    parser.add_argument("input", nargs="?", default=str(ROOT / "input" / "TikTok.ipa"))
+    parser.add_argument("dylib", nargs="?", default=str(ROOT / "Dist" / "Astolfotok.dylib"))
+    parser.add_argument("output", nargs="?", default=str(ROOT / "Dist" / "TikTok-Astolfotok.ipa"))
+    parser.add_argument("--bundle-id", default=None, help="rewrite CFBundleIdentifier to this unique base id")
+    parser.add_argument("--display-name", default=None, help="rewrite CFBundleDisplayName")
+    args = parser.parse_args()
+    if args.bundle_id is not None and args.bundle_id not in ALLOWED:
+        raise SystemExit(f"unsupported --bundle-id {args.bundle_id!r}; allowed: {', '.join(sorted(ALLOWED))}")
+    src = Path(args.input)
+    dylib = Path(args.dylib)
+    dst = Path(args.output)
     src = src if src.is_absolute() else ROOT / src
     dylib = dylib if dylib.is_absolute() else ROOT / dylib
     dst = dst if dst.is_absolute() else ROOT / dst
@@ -148,9 +164,19 @@ def main() -> None:
         info_raw = zin.read(info_path)
         info = plistlib.loads(info_raw)
         bundle_id = info.get("CFBundleIdentifier", "")
+        effective_bundle = args.bundle_id or bundle_id
+        if not bundle_allowed(effective_bundle):
+            print(f"warning: bundle id {effective_bundle!r} is not in the Astolfotok allowlist; Astolfotok will stay dormant")
+        info_out = None
+        if args.bundle_id or args.display_name:
+            changed = dict(info)
+            if args.bundle_id:
+                changed["CFBundleIdentifier"] = args.bundle_id
+            if args.display_name:
+                changed["CFBundleDisplayName"] = args.display_name
+            fmt = plistlib.FMT_BINARY if info_raw.startswith(b"bplist") else plistlib.FMT_XML
+            info_out = plistlib.dumps(changed, fmt=fmt, sort_keys=False)
         exe_name = info.get("CFBundleExecutable", app_name)
-        if bundle_id not in ALLOWED:
-            print(f"warning: bundle id {bundle_id!r} is not in the standard TikTok allowlist; Astolfotok will stay dormant")
         exe_path = f"{app_dir}/{exe_name}"
         if exe_path not in names:
             raise SystemExit(f"executable {exe_path} missing in IPA")
@@ -167,6 +193,11 @@ def main() -> None:
                     zi.external_attr = item.external_attr
                     zi.compress_type = zipfile.ZIP_DEFLATED
                     zout.writestr(zi, patched)
+                elif item.filename == info_path and info_out is not None:
+                    zi = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+                    zi.external_attr = item.external_attr
+                    zi.compress_type = zipfile.ZIP_DEFLATED
+                    zout.writestr(zi, info_out)
                 elif item.filename in (f"{app_dir}/Astolfotok.dylib", f"{app_dir}/Astolfotok.plist"):
                     continue
                 elif item.filename.startswith(f"{app_dir}/Astolfotok.bundle/"):
@@ -181,7 +212,8 @@ def main() -> None:
                     if file.is_file():
                         zout.write(file, f"{app_dir}/Astolfotok.bundle/{file.relative_to(bundle_src).as_posix()}")
 
-    print(f"Injected {dylib.name} into {dst} ({dst.stat().st_size} B), bundle id {bundle_id}")
+    rewritten = f" -> {effective_bundle}" if effective_bundle != bundle_id else ""
+    print(f"Injected {dylib.name} into {dst} ({dst.stat().st_size} B), bundle id {bundle_id}{rewritten}")
 
 
 if __name__ == "__main__":

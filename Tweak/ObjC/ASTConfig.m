@@ -93,15 +93,23 @@ void ASTSetObject(id value, NSString *key) {
     [[NSNotificationCenter defaultCenter] postNotificationName:ASTDefaultsNotification object:nil];
 }
 
+static BOOL ASTBundleMatches(NSString *bundleID, NSArray *allowed) {
+    for (id item in allowed) {
+        if (![item isKindOfClass:NSString.class]) continue;
+        NSString *candidate = (NSString *)item;
+        if (candidate.length == 0) continue;
+        if ([bundleID isEqualToString:candidate]) return YES;
+        // Sideloadly's automatic bundle ID appends ".<TeamID>" to the IPA bundle ID.
+        if ([bundleID hasPrefix:[candidate stringByAppendingString:@"."]]) return YES;
+    }
+    return NO;
+}
+
 BOOL ASTBundleAllowed(NSString *bundleID) {
     if (![bundleID isKindOfClass:NSString.class] || bundleID.length == 0) return NO;
-    NSArray<NSString *> *standard = @[@"com.zhiliaoapp.musically", @"com.ss.iphone.ugc.Ame", @"com.zhiliaoapp.musically.tiktok"];
-    if ([standard containsObject:bundleID]) return YES;
+    NSArray<NSString *> *standard = @[@"com.zhiliaoapp.musically", @"com.ss.iphone.ugc.Ame", @"com.zhiliaoapp.musically.tiktok", @"com.astolfotok.tiktok"];
+    if (ASTBundleMatches(bundleID, standard)) return YES;
     id extra = [ASTDefaults() objectForKey:@"ast.extraBundles"];
-    if ([extra isKindOfClass:NSArray.class]) {
-        for (id item in (NSArray *)extra) {
-            if ([item isKindOfClass:NSString.class] && [item isEqualToString:bundleID]) return YES;
-        }
-    }
+    if ([extra isKindOfClass:NSArray.class] && ASTBundleMatches(bundleID, (NSArray *)extra)) return YES;
     return NO;
 }

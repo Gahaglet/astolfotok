@@ -248,7 +248,7 @@ public struct TweakConfig: Equatable {
     public static let noUpdates = "ast.noUpdates"
     public static let avatarHQ = "ast.avatarHQ"
 
-    public static let standardBundles = ["com.zhiliaoapp.musically", "com.ss.iphone.ugc.Ame", "com.zhiliaoapp.musically.tiktok"]
+    public static let standardBundles = ["com.zhiliaoapp.musically", "com.ss.iphone.ugc.Ame", "com.zhiliaoapp.musically.tiktok", "com.astolfotok.tiktok"]
     public static let defaultRegionCode = "RU"
     public static let minimumTouches = 0, maximumTouches = 20
     public static let minimumSpeed = 0.2, maximumSpeed = 3.0
@@ -268,7 +268,9 @@ public struct TweakConfig: Equatable {
     public static func isOurs(_ key: String) -> Bool { key.hasPrefix(prefix) }
     public static func bundleAllowed(_ bundleID: String?, extra: [String]) -> Bool {
         guard let id = bundleID, !id.isEmpty else { return false }
-        return standardBundles.contains(id) || extra.contains(id)
+        let allowed = standardBundles + extra.filter { !$0.isEmpty }
+        // Sideloadly's automatic bundle ID appends ".<TeamID>" to the IPA bundle ID.
+        return allowed.contains { id == $0 || id.hasPrefix($0 + ".") }
     }
     public static func clampQuality(_ q: Int) -> Int { Preferences.qualities.contains(q) ? q : 0 }
     public static func clampConcurrent(_ n: Int) -> Int { min(queueLimit, max(1, n)) }
